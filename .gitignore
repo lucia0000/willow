@@ -1,0 +1,10 @@
+# Private: never goes to a public repository
+PROMPT.md
+.claude/
+.env*
+*.willow
+node_modules/
+dist/
+.DS_Store
+*.log
+*.tsbuildinfo
