@@ -32,3 +32,10 @@ main.garden~.bar{-webkit-backdrop-filter:none;backdrop-filter:none;background:va
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root,[data-theme]{--g:var(--surface);--g-strong:var(--surface);--g-inner:var(--surface-2);--g-accent:var(--accent);--g-blur:none;--bubble:transparent;--edge:var(--line)}.bar,input,textarea,.sheet-in{background:var(--surface)}.track{stroke:var(--surface)}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root,[data-theme]{--g:var(--surface);--g-strong:var(--surface)}.bar{background:var(--surface)}}
 [data-theme=night] :is(.card,.glass,.sheet-in) :is(.mut,.s){color:color-mix(in srgb,var(--ink-muted) 35%,var(--ink))}
+/* Habits, routines and points. */
+.dots{display:flex;gap:5px;flex:none}.dots i{width:14px;height:14px;border-radius:50%;border:1.5px dashed var(--ink-muted)}.dots i.on{background:var(--accent);border:1.5px solid var(--accent)}
+.num{font:300 3.6rem/1.1 var(--font-number);font-variant-numeric:tabular-nums}.p{flex:none;font-variant-numeric:tabular-nums}.play{padding:36px 24px}
+.grip{touch-action:none;cursor:grab;margin-left:-12px;-webkit-user-select:none;user-select:none}.step{padding:4px 0 12px}.pick .star{display:flex;padding:0 6px}.pick .star.on{color:var(--accent-2)}
+.plot{position:relative;height:100%}.points{position:absolute;top:calc(2px + env(safe-area-inset-top));right:12px;min-height:44px;padding:0 16px;border-radius:var(--radius-md);display:flex;gap:8px;align-items:center;font-weight:500;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-soft)}
+dialog .toast-host{left:16px;bottom:calc(14px + env(safe-area-inset-bottom))}
+@media(min-width:820px){.points{top:calc(84px + env(safe-area-inset-top));right:auto;left:16px}}

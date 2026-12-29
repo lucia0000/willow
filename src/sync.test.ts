@@ -5,6 +5,8 @@ import { restoreAll, readAll } from './backup'
 import { DEFAULTS, WillowDb } from './db'
 import { newItem, type Item } from './domain/items'
 import { Cloudbase, readConnection, signIn, SyncError, type Account } from './firebase'
+import { entries, total, type Habit } from './domain/tend'
+import { saveTend, seed, setMark } from './tending'
 import { gardenAt, syncOnce, turnOff, turnOn } from './sync'
 
 /** A small stand-in for Firebase that answers in the same shapes. */
@@ -123,4 +125,21 @@ it('an older Willow opens in the new one with everything still there', async () 
   const { default: Dexie } = await import('dexie'), old = new Dexie('upgrade'); old.version(1).stores({ items: 'id, day, kind, updatedAt', settings: 'id', device: 'key' })
   await old.table('items').put(task('from before')); await old.table('settings').put({ ...DEFAULTS, name: 'L' }); old.close()
   const now = new WillowDb('upgrade'); expect((await now.items.toArray())[0]!.title).toBe('from before'); expect((await now.settings.get('main'))!.name).toBe('L'); expect(await now.synced.count()).toBe(0)
+})
+it('habits, routines and ticks reach the other device, once each', async () => {
+  const a = await device(), b = await device(); await seed(a.d); await seed(b.d); const gym = (await a.d.tend.get('habit-gym')) as Habit
+  await saveTend(a.d, { ...gym, times: 6 }); await setMark(a.d, gym, '2026-12-30', true); await setMark(b.d, gym, '2026-12-30', true)
+  await a.sync(); await b.sync(); await a.sync(); const all = await a.d.tend.toArray()
+  expect(all).toEqual(await b.d.tend.toArray()); expect(all.length).toBe(11); expect(((await b.d.tend.get('habit-gym')) as Habit).times).toBe(6); expect(total(entries([], all))).toBe(10)
+  await setMark(b.d, gym, '2026-12-30', false); await saveTend(b.d, { ...((await b.d.tend.get('habit-running')) as Habit), deletedAt: 1 }); await b.sync(); await a.sync()
+  expect(total(entries([], await a.d.tend.toArray()))).toBe(0); expect((await a.d.tend.get('habit-running'))!.deletedAt).toBe(1); const sent = fb.sent.length; await a.sync(); await b.sync(); expect(fb.sent.length).toBe(sent)
+})
+it('private or damaged records are neither sent nor taken in', async () => {
+  const a = await device(), b = await device(); await a.d.tend.put({ type: 'mood', id: 'm', text: 'secretfeeling', updatedAt: 5, deletedAt: null } as never); await a.sync(); expect(fb.sent.join()).not.toContain('secretfeeling')
+  const cloud = new Cloudbase(account, fb.fetch); await cloud.push([{ id: 't:m', u: 9, d: JSON.stringify({ type: 'mood', id: 'm', updatedAt: 9, deletedAt: null }) }, { id: 't:habit-x', u: 9, d: JSON.stringify({ type: 'habit', id: 'habit-x', title: 'x', times: 99, size: 'small', order: 1, updatedAt: 9, deletedAt: null }) }])
+  await b.sync(); expect(await b.d.tend.count()).toBe(0)
+})
+it('restoring a backup while syncing brings habits back everywhere', async () => {
+  const a = await device(), b = await device(); await seed(a.d); const saved = await readAll(a.d); await a.sync(); await b.sync()
+  await saveTend(b.d, { ...((await b.d.tend.get('habit-gym')) as Habit), deletedAt: 1 }); await b.sync(); await a.sync(); await restoreAll(a.d, saved); await a.sync(); await b.sync(); expect((await b.d.tend.get('habit-gym'))!.deletedAt).toBeNull()
 })

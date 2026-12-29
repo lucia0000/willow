@@ -1,4 +1,5 @@
 import type { WillowDb } from './db'
+import { localDay } from './domain/dates'
 import { newItem, nextRepeat, type Item } from './domain/items'
 
 /** Always later than the last change, even when another device's clock runs ahead. */
@@ -12,10 +13,11 @@ export async function setDone(d: WillowDb, id: string, done: boolean) {
   await d.transaction('rw', d.items, async () => {
     const i = await d.items.get(id)
     if (!i || i.done === done) return
-    await update(d, id, { done, doneAt: done ? Date.now() : null })
+    const now = Date.now(), late = !done && i.doneAt !== null && localDay(new Date(i.doneAt)) !== localDay(new Date(now))
+    await update(d, id, { done, doneAt: done ? now : null, ...(late ? { undone: { was: i.doneAt!, at: now } } : {}) })
     if (!i.repeat || !i.day) return
     const day = nextRepeat(i.day, i.repeat), copyId = `${i.id.slice(0, 36)}@${day}`, old = await d.items.get(copyId)
-    if (done && (!old || old.deletedAt)) await d.items.put(newItem({ ...i, id: copyId, day, done: false, doneAt: null, topDay: null, subtasks: i.subtasks.map((s) => ({ ...s, done: false })), createdAt: Date.now(), updatedAt: stamp(old?.updatedAt), deletedAt: null }))
+    if (done && (!old || old.deletedAt)) await d.items.put(newItem({ ...i, id: copyId, day, done: false, doneAt: null, undone: null, topDay: null, subtasks: i.subtasks.map((s) => ({ ...s, done: false })), createdAt: Date.now(), updatedAt: stamp(old?.updatedAt), deletedAt: null }))
     else if (!done && old && !old.done) await remove(d, copyId)
   })
 }

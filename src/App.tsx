@@ -5,11 +5,14 @@ import { db, DEFAULTS, type Settings } from './db'
 import { localDay } from './domain/dates'
 import type { Item } from './domain/items'
 import { remove } from './actions'
+import type { Tend } from './domain/tend'
+import { seed } from './tending'
 import { Capture, type Preset } from './screens/Capture'
 import { Edit } from './screens/Edit'
 import { Lock, Setup } from './screens/Gate'
 import { Garden, Shelf } from './screens/Later'
 import { Me } from './screens/Me'
+import { PointsButton } from './screens/Points'
 import { Search } from './screens/Search'
 import { useSync } from './screens/Sync'
 import { Today } from './screens/Today'
@@ -39,6 +42,8 @@ export function App() {
 
 function Main({ settings, onLock }: { settings: Settings; onLock: () => void }) {
   const all = useLiveQuery(() => db.items.filter((i) => !i.deletedAt).toArray(), [])
+  const tend = useLiveQuery(() => db.tend.toArray(), []) as Tend[] | undefined
+  useEffect(() => { void seed(db) }, [])
   const [tab, setTab] = useState<Tab>('today'), [today, setToday] = useState(localDay), [day, setDay] = useState(today)
   const [capture, setCapture] = useState<Preset | null>(null), [edit, setEdit] = useState<Item | null>(null), [search, setSearch] = useState(false)
   const seen = useRef(today)
@@ -55,7 +60,7 @@ function Main({ settings, onLock }: { settings: Settings; onLock: () => void }) 
   }, [])
   useSync()
   const { needRefresh: [fresh], updateServiceWorker } = useRegisterSW()
-  if (!all) return null
+  if (!all || !tend) return null
   const items = all as Item[], go = (t: Tab) => { setTab(t); if (t === 'today') setDay(today); scrollTo(0, 0) }
   const tabs: [Tab, string, IconName][] = [['today', 'Today', 'today'], ['week', 'Week', 'week'], ['garden', 'Garden', 'garden'], ['shelf', 'Shelf', 'shelf']]
   const shown = tabs.filter(([t]) => !settings.hidden.includes(t as never)), half = Math.ceil(shown.length / 2)
@@ -65,9 +70,9 @@ function Main({ settings, onLock }: { settings: Settings; onLock: () => void }) 
     <div className="shell">
       <main className={tab}>
         {fresh && <div className="card row"><p className="grow"><b>A new version is ready</b></p><button className="btn main" onClick={() => void updateServiceWorker(true)}>Update</button></div>}
-        {tab === 'today' && <Today {...{ items, settings, day, today, head }} onDay={setDay} onAdd={setCapture} onEdit={setEdit} />}
+        {tab === 'today' && <Today {...{ items, tend, settings, day, today, head }} onDay={setDay} onAdd={setCapture} onEdit={setEdit} />}
         {tab === 'week' && <Week {...{ items, settings, today, head }} onOpen={(d) => { setDay(d); setTab('today'); scrollTo(0, 0) }} />}
-        {tab === 'garden' && <Garden />}
+        {tab === 'garden' && <div className="plot"><Garden /><PointsButton today={today} /></div>}
         {tab === 'shelf' && <Shelf items={items} head={head} onEdit={setEdit} onAdd={() => setCapture({ kind: 'idea' })} />}
         {tab === 'me' && <Me settings={settings} head={head} onLock={onLock} />}
       </main>

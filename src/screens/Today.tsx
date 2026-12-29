@@ -2,26 +2,29 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { remove, restore, setDone, setTop, update } from '../actions'
 import { db, type Settings } from '../db'
 import { addDays, clock, daysBetween, friendlyDay, length, longDay, minutesNow } from '../domain/dates'
+import { CLOSING, eveningDay, isMarked, POINTS, type Tend } from '../domain/tend'
 import { AREA_NAMES, AREAS, byTime, isBirthday, isExam, type Item } from '../domain/items'
 import { Icon, say, type IconName } from '../ui'
 import { sky, useWeather } from '../weather'
 import type { Preset } from './Capture'
 import { Circle } from './Circle'
+import { Closing } from './Closing'
+import { earned, Tending } from './Habits'
 
-interface Props { items: Item[]; settings: Settings; day: string; today: string; head: ReactNode; onDay: (d: string) => void; onAdd: (p: Preset) => void; onEdit: (i: Item) => void }
-export const tick = async (i: Item) => { await setDone(db, i.id, !i.done); if (!i.done) say('Done. Nice.', () => setDone(db, i.id, false)) }
+interface Props { items: Item[]; tend: Tend[]; settings: Settings; day: string; today: string; head: ReactNode; onDay: (d: string) => void; onAdd: (p: Preset) => void; onEdit: (i: Item) => void }
+export const tick = async (i: Item) => { await setDone(db, i.id, !i.done); if (!i.done) say(earned(POINTS[i.size]), () => setDone(db, i.id, false)) }
 export const Tick = ({ item }: { item: Item }) => <button className="tick" role="checkbox" aria-checked={item.done} aria-label={`Done: ${item.title}`} onClick={() => void tick(item)}>{item.done && <Icon name="check" size={16} />}</button>
 const VIEW = 'willow-view'
 
-export function Today({ items, settings, day, today, head, onDay, onAdd, onEdit }: Props) {
-  const [list, setList] = useState(() => localStorage.getItem(VIEW) === 'list'), [sel, setSel] = useState<string | null>(null), [now, setNow] = useState(minutesNow)
+export function Today({ items, tend, settings, day, today, head, onDay, onAdd, onEdit }: Props) {
+  const [list, setList] = useState(() => localStorage.getItem(VIEW) === 'list'), [sel, setSel] = useState<string | null>(null), [now, setNow] = useState(minutesNow), [closing, setClosing] = useState<string | null>(null)
   useEffect(() => { const t = setInterval(() => setNow(minutesNow()), 15_000); return () => clearInterval(t) }, [])
   useEffect(() => setSel(null), [day, list])
   const isToday = day === today, mine = items.filter((i) => i.day === day && (i.kind === 'task' || i.kind === 'event')).sort(byTime), timed = mine.filter((i) => i.start !== null), loose = mine.filter((i) => i.start === null)
   const old = isToday ? items.filter((i) => i.kind === 'task' && !i.done && i.day !== null && i.day < today) : [], someday = isToday ? items.filter((i) => i.kind === 'task' && !i.done && !i.day) : []
   const picked = timed.find((i) => i.id === sel) ?? null
   const move = async (i: Item, start: number, end: number) => { const { start: s, end: e } = i; await update(db, i.id, { start, end }); say(`${i.title}: ${clock(start)} to ${clock(end)}.`, () => update(db, i.id, { start: s, end: e })) }
-  const hello = now < 300 || now >= 1260 ? 'Good night' : now < 720 ? 'Good morning' : now < 1200 ? 'Good afternoon' : 'Good evening'
+  const evening = eveningDay(today, now), hello = now < 300 || now >= 1260 ? 'Good night' : now < 720 ? 'Good morning' : now < 1200 ? 'Good afternoon' : 'Good evening'
   const pick = (v: boolean) => { setList(v); localStorage.setItem(VIEW, v ? 'list' : 'circle') }
   return (
     <>
@@ -40,16 +43,22 @@ export function Today({ items, settings, day, today, head, onDay, onAdd, onEdit 
         </>}
       </section><section className="col">
         {isToday && <Morning {...{ items, settings, today, now }} mine={mine} />}
+        {isToday && tend.length > 0 && <Tending all={tend} today={today} now={now} />}
         {loose.length > 0 && <Rows title={isToday ? 'Anytime today' : 'Anytime'} items={loose} day={day} onEdit={onEdit} />}
         {old.length > 0 && <Before items={old} today={today} onEdit={onEdit} />}
         {someday.length > 0 && <Rows title="No date yet" items={someday} day={day} onEdit={onEdit} />}
+        {isToday && <CloseButton day={evening} today={today} late={now >= 1200 || now < 300} done={isMarked(tend, CLOSING, evening)} onOpen={() => setClosing(evening)} />}
         {isToday && settings.news && <a className="btn main" target="_blank" rel="noreferrer" href={settings.news.app === 'mail' ? 'message://' : `https://mail.google.com/mail/u/0/#search/${encodeURIComponent(`from:(${settings.news.from}) newer_than:2d`)}`}><Icon name="mail" />Open today's news email</a>}
         {!isToday && !loose.length && <p className="mut">Nothing else on this day.</p>}
       </section></div>
+      {closing && <Closing items={items} all={tend} day={closing} today={today} name={settings.name} onAdd={(d) => onAdd({ day: d, kind: 'task' })} onClose={() => setClosing(null)} />}
     </>
   )
 }
 
+function CloseButton({ day, today, late, done, onOpen }: { day: string; today: string; late: boolean; done: boolean; onOpen: () => void }) {
+  return <button className={`btn ${late && !done ? 'main' : 'ghost'}`} onClick={onOpen}><Icon name={done ? 'check' : 'sleep'} size={18} />{done ? 'Evening closing is done' : day === today ? 'Evening closing, 3 minutes' : 'Close yesterday, 3 minutes'}</button>
+}
 function Morning({ items, mine, settings, today, now }: { items: Item[]; mine: Item[]; settings: Settings; today: string; now: number }) {
   const w = useWeather(settings.city), d = w?.days[today], first = mine.find((i) => i.start !== null && i.end! > now && i.area !== 'free'), top = items.filter((i) => i.topDay === today)
   const soon = (f: (i: Item) => boolean, within: number) => items.filter((i) => f(i) && i.day! >= today && daysBetween(today, i.day!) <= within).sort((a, b) => a.day!.localeCompare(b.day!))
@@ -70,7 +79,7 @@ export function Rows({ title, items, day, onEdit }: { title: string; items: Item
   const star = async (i: Item) => { if (!(await setTop(db, i.id, day, i.topDay !== day))) say('You already have three. Take the star off one first.') }
   return <div className="stack"><h2>{title}</h2><div className="glass rows">{items.map((i) => <div key={i.id} className={`row${i.done ? ' done' : ''}`}>{i.kind === 'task' ? <Tick item={i} /> : <span className={`chip a-${i.area}`}><Icon name={i.area as IconName} size={20} /></span>}<button className="open" onClick={() => onEdit(i)}><b>{i.title}</b>{sub(i) && <span className="mut">{sub(i)}</span>}</button>{i.kind === 'task' && <button className="icon star" aria-pressed={i.topDay === day} aria-label={`Top 3: ${i.title}`} onClick={() => void star(i)}><Icon name="star" fill={i.topDay === day} /></button>}</div>)}</div></div>
 }
-const sub = (i: Item) => [i.subtasks.length ? `${i.subtasks.filter((s) => s.done).length} of ${i.subtasks.length} steps` : '', i.waitingOn && `Waiting on ${i.waitingOn}`, i.repeat && 'Repeats'].filter(Boolean).join(' · ')
+const sub = (i: Item) => [i.subtasks.length ? `${i.subtasks.filter((s) => s.done).length} of ${i.subtasks.length} steps` : '', i.place, i.waitingOn && `Waiting on ${i.waitingOn}`, i.repeat && 'Repeats'].filter(Boolean).join(' · ')
 function Before({ items, today, onEdit }: { items: Item[]; today: string; onEdit: (i: Item) => void }) {
   return <div className="stack"><h2>From before</h2>{items.map((i) => <div key={i.id} className="card stack"><button className="open" onClick={() => onEdit(i)}><b>{i.title}</b></button><div className="chips"><button onClick={async () => { const { day, start, end } = i; await update(db, i.id, { day: today, start: null, end: null }); say('Moved to today.', () => update(db, i.id, { day, start, end })) }}>Today</button><button onClick={() => void tick(i)}>It's done</button><button onClick={async () => { await remove(db, i.id); say('Let go.', () => restore(db, i.id)) }}>Let it go</button></div></div>)}</div>
 }

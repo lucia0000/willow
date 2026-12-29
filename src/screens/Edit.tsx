@@ -4,7 +4,9 @@ import { remove, restore, setDone, stamp } from '../actions'
 import { db } from '../db'
 import { inputClock, parseClock } from '../domain/dates'
 import { AREA_NAMES, AREAS, KIND_NAMES, KINDS, type Item, type Repeat, type Size } from '../domain/items'
+import { POINTS } from '../domain/tend'
 import { Chips, Icon, say, Sheet } from '../ui'
+import { earned } from './Habits'
 
 export function Edit({ id, today, onClose }: { id: string; today: string; onClose: () => void }) {
   const saved = useLiveQuery(() => db.items.get(id), [id]), [i, setI] = useState<Item | null>(null), [error, setError] = useState(''), [step, setStep] = useState('')
@@ -35,6 +37,7 @@ export function Edit({ id, today, onClose }: { id: string; today: string; onClos
         <fieldset><legend>Part of life</legend><Chips label="Part of life" value={i.area} options={AREAS.map((a) => [a, AREA_NAMES[a]] as const)} onPick={(area) => set({ area })} /></fieldset>
         <fieldset><legend>Repeats</legend><Chips label="Repeats" value={i.repeat ?? 'no'} options={[['no', 'No'], ['daily', 'Every day'], ['weekdays', 'Weekdays'], ['weekly', 'Every week'], ['monthly', 'Every month']] as const} onPick={(r) => set({ repeat: r === 'no' ? null : (r as Repeat) })} />{i.repeat && i.kind === 'event' && <p className="mut">Repeating events will fill your calendar once Google Calendar is connected. For now only this one shows.</p>}</fieldset>
       </>}
+      {plan && <label>Where<input id="place" value={i.place ?? ''} onChange={(e) => set({ place: e.target.value })} /></label>}
       {i.kind === 'task' && <>
         <fieldset><legend>Size</legend><Chips label="Size" value={i.size} options={[['small', 'Small'], ['medium', 'Medium'], ['big', 'Big']] as const} onPick={(size) => set({ size: size as Size })} /></fieldset>
         <fieldset><legend>Small steps</legend><div className="stack">{i.subtasks.map((s) => <div key={s.id} className="row"><button type="button" className="tick" role="checkbox" aria-checked={s.done} aria-label={s.title} onClick={() => set({ subtasks: i.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) })}>{s.done && <Icon name="check" size={16} />}</button><span className="grow">{s.title}</span><button type="button" className="icon" aria-label={`Remove ${s.title}`} onClick={() => set({ subtasks: i.subtasks.filter((x) => x.id !== s.id) })}><Icon name="x" size={18} /></button></div>)}
@@ -44,7 +47,7 @@ export function Edit({ id, today, onClose }: { id: string; today: string; onClos
       {i.url && /^https?:/i.test(i.url) && <a className="btn ghost" href={i.url} target="_blank" rel="noreferrer">Open the link</a>}
       {error && <p className="note" role="alert">{error}</p>}
       <button className="btn main">Save</button>
-      <div className="two">{i.kind === 'task' && <button type="button" className="btn ghost" onClick={async () => { await setDone(db, id, !saved!.done); onClose(); if (!saved!.done) say('Done. Nice.', () => setDone(db, id, false)) }}>{saved?.done ? 'Not done' : 'Mark done'}</button>}<button type="button" className="btn ghost" onClick={async () => { await remove(db, id); onClose(); say('Deleted.', () => restore(db, id)) }}>Delete</button></div>
+      <div className="two">{i.kind === 'task' && <button type="button" className="btn ghost" onClick={async () => { await setDone(db, id, !saved!.done); onClose(); if (!saved!.done) say(earned(POINTS[saved!.size]), () => setDone(db, id, false)) }}>{saved?.done ? 'Not done' : 'Mark done'}</button>}<button type="button" className="btn ghost" onClick={async () => { await remove(db, id); onClose(); say('Deleted.', () => restore(db, id)) }}>Delete</button></div>
     </form></Sheet>
   )
 }

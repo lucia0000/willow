@@ -1,6 +1,7 @@
 import type { SyncedRow, SyncRow, WillowDb, Settings } from './db'
 import { isDay } from './domain/dates'
 import type { Item } from './domain/items'
+import { goodTend, type Tend } from './domain/tend'
 import { Cloudbase, SyncError, type Account, type Cloud, type Cursor } from './firebase'
 
 /**
@@ -8,6 +9,8 @@ import { Cloudbase, SyncError, type Account, type Cloud, type Cursor } from './f
  * must never be added here. A new kind of thing stays on the device until it is listed.
  */
 export const SYNCED_KINDS: readonly string[] = ['task', 'event', 'note', 'expense', 'idea', 'link']
+/** Of habits and routines, only these. A tick is a name and a day, never why or how it felt. */
+export const SYNCED_TEND: readonly string[] = ['habit', 'routine', 'mark', 'fresh']
 const GARDEN = 'willow-garden-sample-2-', SIZES = [0, 1, 2]
 const TOO_BIG = 900_000, BATCH = 100
 type Out = Omit<Cloud, 's'>
@@ -30,7 +33,7 @@ function writeGarden(st: Store, c: Cloud) {
 
 /** Takes in copies from the database. The newest change wins; on the first join the shared settings and garden win. */
 async function take(d: WillowDb, st: Store, list: Cloud[], joining: boolean) {
-  await d.transaction('rw', [d.items, d.settings, d.synced, d.device], async () => {
+  await d.transaction('rw', [d.items, d.tend, d.settings, d.synced, d.device], async () => {
     if (!(await d.device.get('sync'))) return // turned off meanwhile
     for (const c of list) {
       const id = c.id.slice(2)
@@ -38,6 +41,10 @@ async function take(d: WillowDb, st: Store, list: Cloud[], joining: boolean) {
         const theirs = parse(c.d) as Item, mine = await d.items.get(id)
         if (!goodItem(theirs, id)) continue
         if (!mine || c.u > mine.updatedAt) await d.items.put({ ...theirs, updatedAt: c.u })
+      } else if (c.id.startsWith('t:')) {
+        const theirs = parse(c.d) as Tend, mine = await d.tend.get(id)
+        if (!goodTend(theirs, id) || !SYNCED_TEND.includes(theirs.type)) continue
+        if (!mine || c.u > mine.updatedAt) await d.tend.put({ ...theirs, updatedAt: c.u })
       } else if (c.id === 's:main') {
         const theirs = parse(c.d) as Settings, mine = await d.settings.get('main')
         if (theirs?.id !== 'main') continue
@@ -53,6 +60,7 @@ async function take(d: WillowDb, st: Store, list: Cloud[], joining: boolean) {
 async function changed(d: WillowDb, st: Store): Promise<Out[]> {
   const known = new Map((await d.synced.toArray()).map((r: SyncedRow) => [r.id, r.u])), all: Out[] = []
   for (const i of await d.items.toArray()) if (SYNCED_KINDS.includes(i.kind) && known.get(`i:${i.id}`) !== i.updatedAt) all.push({ id: `i:${i.id}`, u: i.updatedAt, d: JSON.stringify(i) })
+  for (const t of await d.tend.toArray()) if (SYNCED_TEND.includes(t.type) && known.get(`t:${t.id}`) !== t.updatedAt) all.push({ id: `t:${t.id}`, u: t.updatedAt, d: JSON.stringify(t) })
   const s = await d.settings.get('main')
   if (s && known.get('s:main') !== (s.updatedAt ?? 0)) all.push({ id: 's:main', u: s.updatedAt ?? 0, d: JSON.stringify(s) })
   for (const n of SIZES) { const g = readGarden(st, n); if (g && known.get(g.id) !== g.u) all.push(g) }

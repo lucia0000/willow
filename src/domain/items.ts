@@ -22,6 +22,10 @@ export interface Item {
   end: number | null
   done: boolean
   doneAt: number | null
+  /** Kept when a tick from an earlier day is taken back, so the points can show why. */
+  undone?: { was: number; at: number } | null
+  /** Where she will do it. */
+  place?: string
   size: Size
   repeat: Repeat | null
   subtasks: Subtask[]

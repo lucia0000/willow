@@ -18,7 +18,7 @@ export function useSync() {
     const now = () => { if (!document.hidden) void go() }
     const hide = () => { if (document.hidden) { clearTimeout(soon); void go() } else now() }
     const garden = (e: StorageEvent) => { if (e.key?.startsWith('willow-garden-')) later() }
-    const tables = [db.items, db.settings] as const, bump = function (this: { onsuccess?: unknown }) { later() }
+    const tables = [db.items, db.tend, db.settings] as const, bump = function (this: { onsuccess?: unknown }) { later() }
     for (const t of tables) { t.hook('creating', bump); t.hook('updating', bump) }
     now(); const every = setInterval(now, 60_000)
     addEventListener('online', now); addEventListener('storage', garden); document.addEventListener('visibilitychange', hide)
