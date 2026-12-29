@@ -4,6 +4,7 @@ import '@fontsource-variable/newsreader/wght.css'
 import '@fontsource-variable/figtree/wght.css'
 import './styles/tokens.css'
 import './styles/app.css'
+import './styles/glass.css'
 import { applyTheme } from './theme'
 import { App } from './App'
 

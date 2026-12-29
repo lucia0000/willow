@@ -31,6 +31,7 @@ export function Circle({ items, bed, wake, now, selected, onSelect, onMove, onEm
         onPointerDown={grab(i, 'move')} onClick={(e) => { e.stopPropagation(); if (!on) onSelect(i.id) }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(on ? null : i.id) } else if (on && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); onMove(i, ...dragged(i.start!, i.end!, e.key === 'ArrowRight' ? 15 : -15, 'move')) } }}>
         <path className="edge" d={arc(i.start! + 1, Math.max(i.start! + 7, i.end! - 1), r)} fill="none" strokeWidth={w - (of > 1 ? 1 : 0)} />
         <path className="fill" d={arc(i.start! + 3, Math.max(i.start! + 5, i.end! - 3), r)} fill="none" strokeWidth={w - (of > 1 ? 3 : 2)} />
+        {i.end! - i.start! >= 30 && <path className="gloss" d={arc(i.start! + 9, i.end! - 9, r + w / 2 - 4)} fill="none" strokeWidth={2} />}
         {wide && <svg x={x - 10} y={y - 10} width="20" height="20" viewBox="0 0 24 24" className="glyph"><path d={iconPath(i.area as IconName)} /></svg>}
       </g>
     )
@@ -39,9 +40,11 @@ export function Circle({ items, bed, wake, now, selected, onSelect, onMove, onEm
   const [h1, h2] = now === null ? [[0, 0], [0, 0]] : [point(now, 62), point(now, R + W / 2 + 3)]
   return (
     <svg ref={svg} className="circle" viewBox="0 0 360 360" role="group" aria-label="Your day as a 24-hour circle" onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onClick={(e) => { if (e.target === svg.current) onSelect(null) }}>
+      <defs><radialGradient id="lens" className="lens" cx=".35" cy=".25" r=".85"><stop offset="0" stopOpacity=".85" /><stop offset=".55" stopOpacity=".3" /><stop offset="1" stopOpacity=".6" /></radialGradient></defs>
+      <circle className="lens" cx="180" cy="180" r="94" fill="url(#lens)" /><circle className="lens lens-rim" cx="180" cy="180" r="94" />
       <circle className="track" cx="180" cy="180" r={R} fill="none" strokeWidth={W} onClick={(e) => { e.stopPropagation(); if (selected) onSelect(null); else onEmpty(Math.min(1410, Math.floor(at(e) / 30) * 30)) }} />
       <circle className="rim" cx="180" cy="180" r={R + W / 2} /><circle className="rim" cx="180" cy="180" r={R - W / 2} />
-      <g className={`slice a-sleep${sel ? ' dim' : ''}`} role="img" aria-label={`Planned sleep, ${clock(bed)} to ${clock(wake)}`}><path className="edge" d={arc(bed + 1, sleepEnd - 1, R)} fill="none" strokeWidth={W} /><path className="fill" d={arc(bed + 3, sleepEnd - 3, R)} fill="none" strokeWidth={W - 2} /><svg x={sx - 10} y={sy - 10} width="20" height="20" viewBox="0 0 24 24" className="glyph"><path d={iconPath('sleep')} /></svg></g>
+      <g className={`slice a-sleep${sel ? ' dim' : ''}`} role="img" aria-label={`Planned sleep, ${clock(bed)} to ${clock(wake)}`}><path className="edge" d={arc(bed + 1, sleepEnd - 1, R)} fill="none" strokeWidth={W} /><path className="fill" d={arc(bed + 3, sleepEnd - 3, R)} fill="none" strokeWidth={W - 2} /><path className="gloss" d={arc(bed + 9, sleepEnd - 9, R + W / 2 - 4)} fill="none" strokeWidth={2} /><svg x={sx - 10} y={sy - 10} width="20" height="20" viewBox="0 0 24 24" className="glyph"><path d={iconPath('sleep')} /></svg></g>
       {shown.filter((i) => i.start !== null).map(slice)}
       <g className="ticks" aria-hidden="true">{Array.from({ length: 24 }, (_, h) => { const a = point(h * 60, 109), b = point(h * 60, h % 6 ? 105 : 101); return <path key={h} d={`M${a}L${b}`} /> })}{[0, 6, 12, 18].map((h) => { const [x, y] = point(h * 60, 172); return <text key={h} x={x} y={y + 4} textAnchor="middle">{String(h).padStart(2, '0')}</text> })}</g>
       {sel ? <>{(['start', 'end'] as const).map((m) => { const { lane: l, of } = lane.get(sel.id)!, [x, y] = point(sel[m]!, R + W / 2 - (W / of) * (l + 0.5)); return <g key={m} className="handle" onPointerDown={grab(items.find((i) => i.id === sel.id)!, m)}><circle cx={x} cy={y} r="22" fill="transparent" /><circle cx={x} cy={y} r="12" className="knob" /></g> })}</>
