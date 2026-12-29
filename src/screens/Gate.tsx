@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { db, DEFAULTS, type Settings } from '../db'
 import { inputClock, parseClock } from '../domain/dates'
 import { hashPasscode, isValidPasscode, tryUnlock } from '../passcode'
-import { Dots } from '../ui'
 import { RestoreForm } from './Backup'
 
 export function Setup({ settings, onDone }: { settings: Settings | null; onDone: () => void }) {
@@ -23,13 +22,13 @@ export function Setup({ settings, onDone }: { settings: Settings | null; onDone:
   if (restore) return <main className="gate"><h1>Bring back a backup</h1><RestoreForm onDone={() => setRestore(false)} /><button className="btn" onClick={() => setRestore(false)}>Back</button></main>
   return (
     <main className="gate"><form onSubmit={save}>
-      <div className="blue-card"><Dots /><h1>Willow</h1><p>Your whole life in one calm place. Everything you type stays on this device.</p></div>
+      <div className="glass"><h1>Willow</h1><p>Your whole life in one calm place. Everything you type stays on this device.</p></div>
       <label>What should I call you?<input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" /></label>
       <div className="two"><label>Usual bedtime<input id="bed" type="time" required value={bed} onChange={(e) => setBed(e.target.value)} /></label><label>Wake up<input id="wake" type="time" required value={wake} onChange={(e) => setWake(e.target.value)} /></label></div>
       <div className="two"><label>Passcode<input id="code" type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} /></label><label>Again<input id="again" type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={again} onChange={(e) => setAgain(e.target.value)} /></label></div>
       <p className="mut">4 to 6 digits. It can't be recovered, so choose one you'll remember.</p>
       {error && <p className="note" role="alert">{error}</p>}
-      <button className="btn blue">Start</button>{!settings && <button type="button" className="btn" onClick={() => setRestore(true)}>I have a backup</button>}
+      <button className="btn main">Start</button>{!settings && <button type="button" className="btn" onClick={() => setRestore(true)}>I have a backup</button>}
     </form></main>
   )
 }
@@ -43,8 +42,8 @@ export function Lock({ onOpen }: { onOpen: () => void }) {
     if (r.ok) onOpen(); else { setNow(Date.now()); setWait(r.waitUntil); setMessage('Not that one. Try again.') }
   }
   return (
-    <main className="gate"><form onSubmit={go}><div className="blue-card"><Dots /><h1>Willow</h1><p>Locked. Your things are safe.</p></div>
+    <main className="gate"><form onSubmit={go}><div className="glass"><h1>Willow</h1><p>Locked. Your things are safe.</p></div>
       <label>Passcode<input id="unlock" type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} autoFocus value={code} onChange={(e) => setCode(e.target.value)} /></label>
-      {(left > 0 || message) && <p className="note" role="alert">{left ? `Wait ${left} seconds, then try again.` : message}</p>}<button className="btn blue" disabled={busy || left > 0}>Open</button></form></main>
+      {(left > 0 || message) && <p className="note" role="alert">{left ? `Wait ${left} seconds, then try again.` : message}</p>}<button className="btn main" disabled={busy || left > 0}>Open</button></form></main>
   )
 }

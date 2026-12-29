@@ -29,7 +29,8 @@ export function Circle({ items, bed, wake, now, selected, onSelect, onMove, onEm
     return (
       <g key={i.id} className={`slice a-${i.area}${sel && !on ? ' dim' : ''}${i.done ? ' done' : ''}${on ? ' on' : ''}`} role="button" tabIndex={0} aria-label={`${i.title}, ${clock(i.start!)} to ${clock(i.end!)}${i.done ? ', done' : ''}`} aria-pressed={on}
         onPointerDown={grab(i, 'move')} onClick={(e) => { e.stopPropagation(); if (!on) onSelect(i.id) }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(on ? null : i.id) } else if (on && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); onMove(i, ...dragged(i.start!, i.end!, e.key === 'ArrowRight' ? 15 : -15, 'move')) } }}>
-        <path d={arc(i.start! + 2, Math.max(i.start! + 6, i.end! - 2), r)} fill="none" strokeWidth={w - (of > 1 ? 2 : 0)} />
+        <path className="edge" d={arc(i.start! + 1, Math.max(i.start! + 7, i.end! - 1), r)} fill="none" strokeWidth={w - (of > 1 ? 1 : 0)} />
+        <path className="fill" d={arc(i.start! + 3, Math.max(i.start! + 5, i.end! - 3), r)} fill="none" strokeWidth={w - (of > 1 ? 3 : 2)} />
         {wide && <svg x={x - 10} y={y - 10} width="20" height="20" viewBox="0 0 24 24" className="glyph"><path d={iconPath(i.area as IconName)} /></svg>}
       </g>
     )
@@ -39,13 +40,14 @@ export function Circle({ items, bed, wake, now, selected, onSelect, onMove, onEm
   return (
     <svg ref={svg} className="circle" viewBox="0 0 360 360" role="group" aria-label="Your day as a 24-hour circle" onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onClick={(e) => { if (e.target === svg.current) onSelect(null) }}>
       <circle className="track" cx="180" cy="180" r={R} fill="none" strokeWidth={W} onClick={(e) => { e.stopPropagation(); if (selected) onSelect(null); else onEmpty(Math.min(1410, Math.floor(at(e) / 30) * 30)) }} />
-      <g className={`slice a-sleep${sel ? ' dim' : ''}`} role="img" aria-label={`Planned sleep, ${clock(bed)} to ${clock(wake)}`}><path d={arc(bed + 2, sleepEnd - 2, R)} fill="none" strokeWidth={W} /><svg x={sx - 10} y={sy - 10} width="20" height="20" viewBox="0 0 24 24" className="glyph"><path d={iconPath('sleep')} /></svg></g>
+      <circle className="rim" cx="180" cy="180" r={R + W / 2} /><circle className="rim" cx="180" cy="180" r={R - W / 2} />
+      <g className={`slice a-sleep${sel ? ' dim' : ''}`} role="img" aria-label={`Planned sleep, ${clock(bed)} to ${clock(wake)}`}><path className="edge" d={arc(bed + 1, sleepEnd - 1, R)} fill="none" strokeWidth={W} /><path className="fill" d={arc(bed + 3, sleepEnd - 3, R)} fill="none" strokeWidth={W - 2} /><svg x={sx - 10} y={sy - 10} width="20" height="20" viewBox="0 0 24 24" className="glyph"><path d={iconPath('sleep')} /></svg></g>
       {shown.filter((i) => i.start !== null).map(slice)}
       <g className="ticks" aria-hidden="true">{Array.from({ length: 24 }, (_, h) => { const a = point(h * 60, 109), b = point(h * 60, h % 6 ? 105 : 101); return <path key={h} d={`M${a}L${b}`} /> })}{[0, 6, 12, 18].map((h) => { const [x, y] = point(h * 60, 172); return <text key={h} x={x} y={y + 4} textAnchor="middle">{String(h).padStart(2, '0')}</text> })}</g>
       {sel ? <>{(['start', 'end'] as const).map((m) => { const { lane: l, of } = lane.get(sel.id)!, [x, y] = point(sel[m]!, R + W / 2 - (W / of) * (l + 0.5)); return <g key={m} className="handle" onPointerDown={grab(items.find((i) => i.id === sel.id)!, m)}><circle cx={x} cy={y} r="22" fill="transparent" /><circle cx={x} cy={y} r="12" className="knob" /></g> })}</>
         : now !== null && <g className="hand" aria-hidden="true"><path d={`M${h1}L${h2}`} /><circle cx={h2[0]} cy={h2[1]} r="5" /></g>}
-      <text className="big" x="180" y="186" textAnchor="middle">{sel ? length(sel.end! - sel.start!) : now === null ? length(items.reduce((n, i) => n + (i.start === null ? 0 : i.end! - i.start), 0)) : clock(now)}</text>
-      <text className="small" x="180" y="208" textAnchor="middle">{sel ? `${clock(sel.start!)} to ${clock(sel.end!)}` : now === null ? 'planned' : 'now'}</text>
+      <text className="big" x="180" y="190" textAnchor="middle">{sel ? length(sel.end! - sel.start!) : now === null ? length(items.reduce((n, i) => n + (i.start === null ? 0 : i.end! - i.start), 0)) : clock(now)}</text>
+      <text className="small" x="180" y="212" textAnchor="middle">{sel ? `${clock(sel.start!)} to ${clock(sel.end!)}` : now === null ? 'planned' : 'now'}</text>
     </svg>
   )
 }

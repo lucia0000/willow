@@ -164,7 +164,7 @@ let hop = 0;
 const flyers = ['butterfly', 'butterfly', 'butterfly', 'butterfly', 'butterfly', 'bee', 'bee', 'bee', 'bee', 'bird', 'bird'].map((kind, i) => { const o = makeFlyer(kind); scene.add(o); return { o, kind, i, home: [0, 0] }; });
 function homes() { const b = items.filter(i => i.k.startsWith('bed') || KINDS[i.k].tab === 'Flowers').sort((a, c) => Math.hypot(a.x, a.z) - Math.hypot(c.x, c.z)).slice(0, 160); flyers.forEach((f, i) => { const at = b[Math.floor(i * b.length / flyers.length)]; f.home = at ? [at.x, at.z] : [i - 5, 2]; }); }
 const fish = [0, 1, 2, 3].map(() => { const f = makeFish(); scene.add(f); return f; });
-const ring = new THREE.Mesh(new THREE.RingGeometry(.94, 1.06, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1E2BF5', depthTest: false, transparent: true })); ring.renderOrder = 9; ring.visible = false; scene.add(ring);
+const ring = new THREE.Mesh(new THREE.RingGeometry(.94, 1.06, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1F3A2A', depthTest: false, transparent: true })); ring.renderOrder = 9; ring.visible = false; scene.add(ring);
 function animate(t) {
   const { head, tail } = cat.userData;
   tail.rotation.z = Math.sin(t * 1.6) * .5; head.rotation.y = Math.sin(t * .5) * .5; head.rotation.x = Math.sin(t * .37) * .08; cat.scale.y = 1.35 * (1 + Math.sin(t * 2) * .012);

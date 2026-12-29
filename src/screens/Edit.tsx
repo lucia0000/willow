@@ -41,10 +41,10 @@ export function Edit({ id, today, onClose }: { id: string; today: string; onClos
           <div className="row"><input id="step" aria-label="Next small step" placeholder="Next small step" value={step} onChange={(e) => setStep(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addStep() } }} /><button type="button" className="btn" onClick={addStep}>Add</button></div></div></fieldset>
         <label>Waiting on someone?<input id="waiting" placeholder="Who" value={i.waitingOn} onChange={(e) => set({ waitingOn: e.target.value })} /></label></>}
       <label>Notes<textarea id="notes" rows={3} value={i.notes} onChange={(e) => set({ notes: e.target.value })} /></label>
-      {i.url && /^https?:/i.test(i.url) && <a className="btn line" href={i.url} target="_blank" rel="noreferrer">Open the link</a>}
+      {i.url && /^https?:/i.test(i.url) && <a className="btn ghost" href={i.url} target="_blank" rel="noreferrer">Open the link</a>}
       {error && <p className="note" role="alert">{error}</p>}
-      <button className="btn blue">Save</button>
-      <div className="two">{i.kind === 'task' && <button type="button" className="btn line" onClick={async () => { await setDone(db, id, !saved!.done); onClose(); if (!saved!.done) say('Done. Nice.', () => setDone(db, id, false)) }}>{saved?.done ? 'Not done' : 'Mark done'}</button>}<button type="button" className="btn line" onClick={async () => { await remove(db, id); onClose(); say('Deleted.', () => restore(db, id)) }}>Delete</button></div>
+      <button className="btn main">Save</button>
+      <div className="two">{i.kind === 'task' && <button type="button" className="btn ghost" onClick={async () => { await setDone(db, id, !saved!.done); onClose(); if (!saved!.done) say('Done. Nice.', () => setDone(db, id, false)) }}>{saved?.done ? 'Not done' : 'Mark done'}</button>}<button type="button" className="btn ghost" onClick={async () => { await remove(db, id); onClose(); say('Deleted.', () => restore(db, id)) }}>Delete</button></div>
     </form></Sheet>
   )
 }

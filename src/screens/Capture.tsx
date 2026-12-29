@@ -21,9 +21,9 @@ export function Capture({ preset, today, onClose, onSaved }: { preset: Preset; t
   return (
     <Sheet title="Add something" onClose={onClose}><form className="stack" onSubmit={save}>
       <input id="capture" className="huge" aria-label="What is it?" placeholder="dentist Tuesday 5pm" autoFocus autoComplete="off" enterKeyHint="done" value={text} onChange={(e) => { setText(e.target.value); setError('') }} />
-      <div className="card tint row" aria-live="polite"><span className={`chip ${plan ? `a-${p.area}` : ''}`}><Icon name={(plan ? p.area : k) as IconName} size={20} /></span><span><b>{text.trim() ? p.title : 'Type it the way you would say it'}</b><span className="mut">{text.trim() ? bits : preset.start !== undefined ? `For ${friendlyDay(dated ?? today, today).toLowerCase()} at ${clock(preset.start)}` : AREA_NAMES.study + ', gym, coffee 2,50€, a link…'}</span></span></div>
+      <div className="card inset row" aria-live="polite"><span className={`chip ${plan ? `a-${p.area}` : ''}`}><Icon name={(plan ? p.area : k) as IconName} size={20} /></span><span><b>{text.trim() ? p.title : 'Type it the way you would say it'}</b><span className="mut">{text.trim() ? bits : preset.start !== undefined ? `For ${friendlyDay(dated ?? today, today).toLowerCase()} at ${clock(preset.start)}` : AREA_NAMES.study + ', gym, coffee 2,50€, a link…'}</span></span></div>
       <Chips label="Type" value={k} options={KINDS.map((x) => [x, KIND_NAMES[x]] as const)} onPick={setKind} />
-      {error && <p className="note" role="alert">{error}</p>}<button className="btn blue" disabled={!text.trim() || busy}>Save</button>
+      {error && <p className="note" role="alert">{error}</p>}<button className="btn main" disabled={!text.trim() || busy}>Save</button>
     </form></Sheet>
   )
 }

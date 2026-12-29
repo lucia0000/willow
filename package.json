@@ -1,13 +1,17 @@
 {
   "name": "willow",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "scripts": { "dev": "vite", "build": "tsc --noEmit && vite build", "preview": "vite preview", "test": "vitest run" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.0.0",
-    "@fontsource-variable/inter-tight": "^5.0.0",
-    "@fontsource-variable/jetbrains-mono": "^5.0.0",
+    "@fontsource-variable/figtree": "^6.0.0",
+    "@fontsource-variable/newsreader": "^6.0.2",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "react": "^19.3.1",

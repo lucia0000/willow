@@ -61,7 +61,7 @@ function Main({ settings, onLock }: { settings: Settings; onLock: () => void }) 
   return (
     <div className="shell">
       <main className={tab}>
-        {fresh && <div className="card row"><p className="grow"><b>A new version is ready</b></p><button className="btn blue" onClick={() => void updateServiceWorker(true)}>Update</button></div>}
+        {fresh && <div className="card row"><p className="grow"><b>A new version is ready</b></p><button className="btn main" onClick={() => void updateServiceWorker(true)}>Update</button></div>}
         {tab === 'today' && <Today {...{ items, settings, day, today, head }} onDay={setDay} onAdd={setCapture} onEdit={setEdit} />}
         {tab === 'week' && <Week {...{ items, settings, today, head }} onOpen={(d) => { setDay(d); setTab('today'); scrollTo(0, 0) }} />}
         {tab === 'garden' && <Garden />}

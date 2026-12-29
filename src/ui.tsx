@@ -11,17 +11,14 @@ const ICONS = {
 export type IconName = keyof typeof ICONS
 export const iconPath = (n: IconName) => ICONS[n]
 export const Icon = ({ name, size = 22, fill }: { name: IconName; size?: number; fill?: boolean }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name]} /></svg>
-)
-export const Dots = () => (
-  <svg className="dots" width="120" height="40" aria-hidden="true"><defs><pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2" fill="#B9CDF2" /></pattern></defs><rect width="120" height="40" fill="url(#dots)" opacity=".55" /></svg>
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name]} /></svg>
 )
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal() }, [])
   return (
     <dialog ref={ref} className="sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>
-      <div className="sheet-in"><div className="top"><h2>{title}</h2><button className="icon" onClick={onClose} aria-label="Close"><Icon name="x" size={26} /></button></div>{children}</div>
+      <div className="sheet-in"><div className="top"><h2 className="title">{title}</h2><button className="icon" onClick={onClose} aria-label="Close"><Icon name="x" size={26} /></button></div>{children}</div>
     </dialog>
   )
 }

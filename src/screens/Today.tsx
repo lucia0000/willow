@@ -3,7 +3,7 @@ import { remove, restore, setDone, setTop, update } from '../actions'
 import { db, type Settings } from '../db'
 import { addDays, clock, daysBetween, friendlyDay, length, longDay, minutesNow } from '../domain/dates'
 import { AREA_NAMES, AREAS, byTime, isBirthday, isExam, type Item } from '../domain/items'
-import { Dots, Icon, say, type IconName } from '../ui'
+import { Icon, say, type IconName } from '../ui'
 import { sky, useWeather } from '../weather'
 import type { Preset } from './Capture'
 import { Circle } from './Circle'
@@ -34,7 +34,7 @@ export function Today({ items, settings, day, today, head, onDay, onAdd, onEdit 
         {!isToday && <button className="btn" onClick={() => onDay(today)}>Back to today</button>}
         {list ? <DayList items={timed} settings={settings} onAdd={(start) => onAdd({ day, start })} onEdit={onEdit} /> : <>
           <Circle items={timed} bed={settings.bed} wake={settings.wake} now={isToday ? now : null} selected={picked?.id ?? null} onSelect={setSel} onMove={(i, s, e) => void move(i, s, e)} onEmpty={(start) => onAdd({ day, start })} />
-          {picked ? <div className="card detail"><p className="mut">{clock(picked.start!)} to {clock(picked.end!)}</p><p className="h26">{picked.title}</p><p className="mut">Drag the slice to move it, or a white dot to make it longer or shorter.</p><div className="two">{picked.kind === 'task' && <button className="btn blue" onClick={() => void tick(picked)}>{picked.done ? 'Not done' : 'Mark done'}</button>}<button className="btn line" onClick={() => onEdit(picked)}>Edit</button><button className="btn line" onClick={() => setSel(null)}>Close</button></div></div>
+          {picked ? <div className="glass detail"><p className="mut">{clock(picked.start!)} to {clock(picked.end!)}</p><p className="title">{picked.title}</p><p className="mut">Drag the slice to move it, or a white dot to make it longer or shorter.</p><div className="two">{picked.kind === 'task' && <button className="btn main" onClick={() => void tick(picked)}>{picked.done ? 'Not done' : 'Mark done'}</button>}<button className="btn ghost" onClick={() => onEdit(picked)}>Edit</button><button className="btn ghost" onClick={() => setSel(null)}>Close</button></div></div>
             : <ul className="key"><li><i className="a-sleep" />Sleep</li>{AREAS.filter((a) => timed.some((i) => i.area === a)).map((a) => <li key={a}><i className={`a-${a}`} />{AREA_NAMES[a]}</li>)}</ul>}
           {!timed.length && <p className="mut center">Tap an empty part of the circle to plan something.</p>}
         </>}
@@ -43,7 +43,7 @@ export function Today({ items, settings, day, today, head, onDay, onAdd, onEdit 
         {loose.length > 0 && <Rows title={isToday ? 'Anytime today' : 'Anytime'} items={loose} day={day} onEdit={onEdit} />}
         {old.length > 0 && <Before items={old} today={today} onEdit={onEdit} />}
         {someday.length > 0 && <Rows title="No date yet" items={someday} day={day} onEdit={onEdit} />}
-        {isToday && settings.news && <a className="btn ink" target="_blank" rel="noreferrer" href={settings.news.app === 'mail' ? 'message://' : `https://mail.google.com/mail/u/0/#search/${encodeURIComponent(`from:(${settings.news.from}) newer_than:2d`)}`}><Icon name="mail" />Open today's news email</a>}
+        {isToday && settings.news && <a className="btn main" target="_blank" rel="noreferrer" href={settings.news.app === 'mail' ? 'message://' : `https://mail.google.com/mail/u/0/#search/${encodeURIComponent(`from:(${settings.news.from}) newer_than:2d`)}`}><Icon name="mail" />Open today's news email</a>}
         {!isToday && !loose.length && <p className="mut">Nothing else on this day.</p>}
       </section></div>
     </>
@@ -56,8 +56,8 @@ function Morning({ items, mine, settings, today, now }: { items: Item[]; mine: I
   const exams = soon(isExam, 120).slice(0, 2), cakes = soon(isBirthday, 7), when = (i: Item) => { const n = daysBetween(today, i.day!); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days` }
   const take = [...new Set(mine.map((i) => settings.take[i.area]).filter(Boolean)), ...(d && d.rain >= 40 ? ['umbrella'] : [])].join(', ')
   return (
-    <div className="blue-card"><Dots /><p className="s">{now < 720 ? 'This morning' : 'Your day'}</p>
-      <p className="h34">{w && d ? `${w.now}° and ${sky(d.code)}` : first ? first.title : 'A calm day'}</p>
+    <div className="glass hero"><p className="s">{now < 720 ? 'This morning' : 'Your day'}</p>
+      <p className="title">{w && d ? `${w.now}° and ${sky(d.code)}` : first ? first.title : 'A calm day'}</p>
       {w && d && <p>High {d.max}°, low {d.min}°{d.rain >= 20 ? `, ${d.rain}% chance of rain` : ''}</p>}
       <p>{first ? (first.start! <= now ? `Now: ${first.title} until ${clock(first.end!)}` : `Next: ${first.title} at ${clock(first.start!)}`) : 'Nothing else planned.'}</p>
       <hr /><p className="s">Top 3</p>{top.length ? <ul className="plain">{top.map((i) => <li key={i.id} className={i.done ? 'done' : ''}><Tick item={i} /><span>{i.title}</span></li>)}</ul> : <p>Tap the star on a task to choose up to three.</p>}
@@ -68,7 +68,7 @@ function Morning({ items, mine, settings, today, now }: { items: Item[]; mine: I
 }
 export function Rows({ title, items, day, onEdit }: { title: string; items: Item[]; day: string; onEdit: (i: Item) => void }) {
   const star = async (i: Item) => { if (!(await setTop(db, i.id, day, i.topDay !== day))) say('You already have three. Take the star off one first.') }
-  return <div className="stack"><h2>{title}</h2>{items.map((i) => <div key={i.id} className={`card row${i.done ? ' done' : ''}`}>{i.kind === 'task' ? <Tick item={i} /> : <span className={`chip a-${i.area}`}><Icon name={i.area as IconName} size={20} /></span>}<button className="open" onClick={() => onEdit(i)}><b>{i.title}</b>{sub(i) && <span className="mut">{sub(i)}</span>}</button>{i.kind === 'task' && <button className="icon star" aria-pressed={i.topDay === day} aria-label={`Top 3: ${i.title}`} onClick={() => void star(i)}><Icon name="star" fill={i.topDay === day} /></button>}</div>)}</div>
+  return <div className="stack"><h2>{title}</h2><div className="glass rows">{items.map((i) => <div key={i.id} className={`row${i.done ? ' done' : ''}`}>{i.kind === 'task' ? <Tick item={i} /> : <span className={`chip a-${i.area}`}><Icon name={i.area as IconName} size={20} /></span>}<button className="open" onClick={() => onEdit(i)}><b>{i.title}</b>{sub(i) && <span className="mut">{sub(i)}</span>}</button>{i.kind === 'task' && <button className="icon star" aria-pressed={i.topDay === day} aria-label={`Top 3: ${i.title}`} onClick={() => void star(i)}><Icon name="star" fill={i.topDay === day} /></button>}</div>)}</div></div>
 }
 const sub = (i: Item) => [i.subtasks.length ? `${i.subtasks.filter((s) => s.done).length} of ${i.subtasks.length} steps` : '', i.waitingOn && `Waiting on ${i.waitingOn}`, i.repeat && 'Repeats'].filter(Boolean).join(' · ')
 function Before({ items, today, onEdit }: { items: Item[]; today: string; onEdit: (i: Item) => void }) {

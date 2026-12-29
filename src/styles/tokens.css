@@ -1,0 +1,44 @@
+/* Willow — generated from tokens.json */
+:root,[data-theme="day"] {
+  --bg: #DCE5D8;
+  --surface: #F6F9F3;
+  --surface-2: #E8EFE3;
+  --ink: #16221A;
+  --ink-muted: #47564A;
+  --line: #C3D0BF;
+  --accent: #1F3A2A;
+  --on-accent: #F4FAF1;
+  --accent-2: #B4642F;
+  --glow-1: #A9CFA0;
+  --glow-2: #F3C9A8;
+  --glow-3: #BFD8EC;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --radius-sm: 12px;
+  --radius-md: 24px;
+  --radius-lg: 40px;
+  --shadow-soft: 0 12px 30px rgba(20,12,30,0.14);
+  --font-display: "Newsreader", serif;
+  --font-text: "Figtree", system-ui, sans-serif;
+  --font-number: "Figtree", system-ui, sans-serif;
+}
+[data-theme="night"] {
+  --bg: #07100B;
+  --surface: #132018;
+  --surface-2: #1D2E23;
+  --ink: #EEF7EC;
+  --ink-muted: #AAC0AD;
+  --line: #2C4233;
+  --accent: #BFE8B4;
+  --on-accent: #0C2011;
+  --accent-2: #F0B27A;
+  --glow-1: #2F6B45;
+  --glow-2: #7A5A2C;
+  --glow-3: #2B4A66;
+}
