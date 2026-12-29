@@ -4,12 +4,14 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { db, DEFAULTS, type Settings } from './db'
 import { localDay } from './domain/dates'
 import type { Item } from './domain/items'
+import { remove } from './actions'
 import { Capture, type Preset } from './screens/Capture'
 import { Edit } from './screens/Edit'
 import { Lock, Setup } from './screens/Gate'
 import { Garden, Shelf } from './screens/Later'
 import { Me } from './screens/Me'
 import { Search } from './screens/Search'
+import { useSync } from './screens/Sync'
 import { Today } from './screens/Today'
 import { Week } from './screens/Week'
 import { Icon, say, ToastHost, type IconName } from './ui'
@@ -51,6 +53,7 @@ function Main({ settings, onLock }: { settings: Settings; onLock: () => void }) 
     }
     addEventListener('keydown', key); return () => removeEventListener('keydown', key)
   }, [])
+  useSync()
   const { needRefresh: [fresh], updateServiceWorker } = useRegisterSW()
   if (!all) return null
   const items = all as Item[], go = (t: Tab) => { setTab(t); if (t === 'today') setDay(today); scrollTo(0, 0) }
@@ -69,7 +72,7 @@ function Main({ settings, onLock }: { settings: Settings; onLock: () => void }) 
         {tab === 'me' && <Me settings={settings} head={head} onLock={onLock} />}
       </main>
       <nav className="bar" aria-label="Main">{shown.slice(0, half).map(button)}<button className="add" aria-label="Add something" onClick={() => setCapture(tab === 'today' && day !== today ? { day } : {})}><Icon name="plus" size={26} /></button>{shown.slice(half).map(button)}</nav>
-      {capture && <Capture preset={capture} today={today} onClose={() => setCapture(null)} onSaved={(i) => { setCapture(null); say(savedText(i, today), () => db.items.delete(i.id)) }} />}
+      {capture && <Capture preset={capture} today={today} onClose={() => setCapture(null)} onSaved={(i) => { setCapture(null); say(savedText(i, today), () => remove(db, i.id)) }} />}
       {edit && <Edit id={edit.id} today={today} onClose={() => setEdit(null)} />}
       {search && <Search items={items} onClose={() => setSearch(false)} onPick={(i) => { setSearch(false); setEdit(i) }} />}
     </div>

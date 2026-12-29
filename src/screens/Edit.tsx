@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
-import { remove, restore, setDone } from '../actions'
+import { remove, restore, setDone, stamp } from '../actions'
 import { db } from '../db'
 import { inputClock, parseClock } from '../domain/dates'
 import { AREA_NAMES, AREAS, KIND_NAMES, KINDS, type Item, type Repeat, type Size } from '../domain/items'
@@ -21,8 +21,8 @@ export function Edit({ id, today, onClose }: { id: string; today: string; onClos
     if (i.kind === 'expense') { const n = Number(money.replace(',', '.')); if (!money.trim() || !Number.isFinite(n) || n < 0) return setError('Check the amount.'); cents = Math.round(n * 100) }
     const day = plan && i.start !== null ? (i.day ?? today) : i.kind === 'event' ? (i.day ?? today) : i.day
     const steps = step.trim() ? [...i.subtasks, { id: crypto.randomUUID(), title: step.trim(), done: false }] : i.subtasks
-    await db.items.put({ ...i, title, day, cents, currency: i.kind === 'expense' ? (i.currency ?? 'EUR') : null, start: plan ? i.start : null, end: plan ? i.end : null, repeat: plan && day ? i.repeat : null, topDay: i.kind === 'task' ? i.topDay : null, subtasks: steps, updatedAt: Date.now() })
-    onClose(); say('Saved.', () => saved && db.items.put({ ...saved, updatedAt: Date.now() }))
+    await db.items.put({ ...i, title, day, cents, currency: i.kind === 'expense' ? (i.currency ?? 'EUR') : null, start: plan ? i.start : null, end: plan ? i.end : null, repeat: plan && day ? i.repeat : null, topDay: i.kind === 'task' ? i.topDay : null, subtasks: steps, updatedAt: stamp(Math.max(i.updatedAt, saved?.updatedAt ?? 0)) })
+    onClose(); say('Saved.', async () => saved && db.items.put({ ...saved, updatedAt: stamp((await db.items.get(id))?.updatedAt) }))
   }
   return (
     <Sheet title={KIND_NAMES[i.kind]} onClose={onClose}><form className="stack" onSubmit={save}>

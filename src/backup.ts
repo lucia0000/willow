@@ -1,3 +1,4 @@
+import { stamp } from './actions'
 import { SCHEMA_VERSION, type Settings, type WillowDb } from './db'
 import { isDay } from './domain/dates'
 import { KINDS, type Item } from './domain/items'
@@ -39,9 +40,17 @@ function check(b: Backup): Backup {
 }
 /** Replaces everything here with the backup, all at once or not at all. */
 export async function restoreAll(d: WillowDb, b: Backup) {
-  await d.transaction('rw', [d.items, d.settings], async () => {
+  let syncing = false
+  await d.transaction('rw', [d.items, d.settings, d.device], async () => {
+    syncing = (await d.device.get('sync')) !== undefined
+    if (syncing) { // counts as a change made now, otherwise the other devices would bring the old things straight back
+      const here = new Map((await d.items.toArray()).map((i) => [i.id, i])), back = new Set(b.items.map((i) => i.id)), old = await d.settings.get('main')
+      await d.items.bulkPut([...b.items.map((i) => ({ ...i, updatedAt: stamp(Math.max(i.updatedAt, here.get(i.id)?.updatedAt ?? 0)) })), ...[...here.values()].filter((i) => !back.has(i.id) && !i.deletedAt).map((i) => ({ ...i, deletedAt: Date.now(), updatedAt: stamp(i.updatedAt) }))])
+      await d.settings.bulkPut(b.settings.map((s) => ({ ...s, updatedAt: stamp(old?.updatedAt) })))
+      return
+    }
     await d.items.clear(); await d.settings.clear()
     await d.items.bulkPut(b.items); await d.settings.bulkPut(b.settings)
   })
-  if (typeof localStorage !== 'undefined') for (const [k, v] of Object.entries(b.garden ?? {})) if (k.startsWith(GARDEN)) localStorage.setItem(k, v)
+  if (typeof localStorage !== 'undefined') for (const [k, v] of Object.entries(b.garden ?? {})) if (k.startsWith(GARDEN)) localStorage.setItem(k, syncing && k.includes('-at-') ? String(Date.now()) : v)
 }

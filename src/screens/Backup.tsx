@@ -20,7 +20,7 @@ export function RestoreForm({ onDone }: { onDone: () => void }) {
     e.preventDefault(); if (!file) return setMsg('Choose your backup file first.')
     try {
       setMsg('Opening…'); const b = await openBackup(await file.text(), pass)
-      if (!sure && (await db.items.count()) > 0) { setSure(true); return setMsg(`This backup has ${b.items.filter((i) => !i.deletedAt).length} things. It will replace everything in Willow now. Press again to go ahead.`) }
+      if (!sure && (await db.items.count()) > 0) { setSure(true); return setMsg(`This backup has ${b.items.filter((i) => !i.deletedAt).length} things. It will replace everything in Willow now${(await db.device.get('sync')) ? ', on all your synced devices' : ''}. Press again to go ahead.`) }
       await restoreAll(db, b); say('Everything is back.'); onDone()
     } catch (x) { setSure(false); setMsg((x as Error).message) }
   }

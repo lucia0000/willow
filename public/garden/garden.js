@@ -183,7 +183,7 @@ function animate(t) {
 // ---------- saving, undo, and the buttons ----------
 const KEY = 'willow-garden-sample-2-', OLD = 'willow-garden-sample-1';
 const copy = () => Object.assign(items.map(i => ({ ...i })), { half: SIZES[size].half });
-function save() { if (!testing) try { localStorage.setItem(KEY + size, JSON.stringify(items.map(i => [i.k, +i.x.toFixed(2), +i.z.toFixed(2), +i.t.toFixed(2), +i.s.toFixed(2)]))); if (size === 0) localStorage.setItem(KEY + 'land', SIZES[0].half); } catch { /* the garden still works without saving */ } }
+function save() { if (!testing) try { localStorage.setItem(KEY + size, JSON.stringify(items.map(i => [i.k, +i.x.toFixed(2), +i.z.toFixed(2), +i.t.toFixed(2), +i.s.toFixed(2)]))); if (size === 0) localStorage.setItem(KEY + 'land', SIZES[0].half); localStorage.setItem(KEY + 'at-' + size, Date.now()); } catch { /* the garden still works without saving */ } }
 // ---------- growing: enough plants open a new ring of land ----------
 const isPlant = i => i.k !== 'tuft' && ['Trees', 'Flowers', 'Beds'].includes(KINDS[i.k].tab);
 const needed = h => Math.ceil((2 * h - 1) ** 2 * .2); // a sample rule: about a fifth of the land planted
@@ -395,5 +395,7 @@ function frame(now) {
   renderer.render(scene, camera);
 }
 try { tray(); fit(); open(0); light(); addEventListener('resize', () => { fit(); renderer.render(scene, camera); }); // resizing wipes the picture, so redraw at once
-  document.addEventListener('visibilitychange', () => renderer.render(scene, camera)); frame(performance.now()); window.garden = { get walking() { return walking; }, get size() { return size; }, renderer, camera, controls, get items() { return items; } }; }
+  document.addEventListener('visibilitychange', () => renderer.render(scene, camera));
+  addEventListener('storage', e => { if (e.key === KEY + size && e.newValue && !testing && !walking && !stroke && !moving) open(size); }); // changed on another device
+  frame(performance.now()); window.garden = { get walking() { return walking; }, get size() { return size; }, renderer, camera, controls, get items() { return items; } }; }
 catch (e) { $('count').textContent = 'The 3D garden could not start on this device.'; say(String(e.message || e)); throw e; }
